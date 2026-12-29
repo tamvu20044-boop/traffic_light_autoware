@@ -1,0 +1,1 @@
+ghcr.io/autowarefoundation/autoware@sha256:1ed05a5ef916f2bd7865b0210811356ae4da2f85d2a471d8ee8a670d5181b31a

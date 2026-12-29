@@ -1,0 +1,3 @@
+d5f6a54d9ab3f331f03f1f0d6c3504623ae6e8f3
+Tue Dec 22 14:43:57 2026 +0900
+fix(autoware_tensorrt_yolox, autoware_tensorrt_classifier): correct the bilinear weights of the GPU resize (#13785)

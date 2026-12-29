@@ -12,11 +12,19 @@
 
 Khởi chạy toàn bộ hệ thống:
 cd ~/Automotive/traffic_light_autoware
+
 ./tlr.sh demo
+
 Mở Dashboard:
+
 cd ~/Automotive/traffic_light_autoware
+
 sudo -v
+
 python3 scripts/tlr_dashboard.py
+
 Dừng hệ thống:
+
 cd ~/Automotive/traffic_light_autoware
+
 ./tlr.sh stop
