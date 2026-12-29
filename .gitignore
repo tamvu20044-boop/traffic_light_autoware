@@ -12,3 +12,8 @@ __pycache__/
 *.onnx
 *.db3
 .env
+
+# Debug workspace
+build_debug/
+install_debug/
+log_debug/
