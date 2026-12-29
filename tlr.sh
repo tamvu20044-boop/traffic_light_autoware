@@ -19,7 +19,7 @@ start() {
     local RATE="${1:-3}"
     local MODE="${2:---loop}"
     local RUN_DIR
-
+    local TLR_VARIANT="${3:-fixed}"
     if [[ "$MODE" != "--loop" && "$MODE" != "--once" ]]; then
         echo "[ERROR] Use --loop or --once"
         return 1
@@ -44,11 +44,21 @@ start() {
     mkdir -p "$RUN_DIR"
     ln -sfn "$(basename "$RUN_DIR")" logs/latest
 
-    echo "[INFO] Starting pipeline..."
+    echo "[INFO] Starting pipeline ($TLR_VARIANT)"
+    if [[ "$TLR_VARIANT" == fixed ]] && ! sudo docker exec "$CONTAINER" bash -c '
+        TLR_ENV_MODE=fixed source scripts/setup_env.sh || exit 1
+        for name in tensorrt_yolox tensorrt_yolox_gpu_preprocess traffic_light_fine_detector; do
+            pkg=autoware_${name%_gpu_preprocess}
+            test -r "install_debug/$pkg/lib/libautoware_$name.so" || exit 1
+        done
+    '; then
+        echo "[ERROR] Check overlay. Rebuild with: sudo docker exec traffic_light_dev bash scripts/build.sh"
+        return 1
+    fi
 
     sudo docker exec -d "$CONTAINER" bash -c '
-        exec bash scripts/start_pipeline.sh > "$1" 2>&1
-    ' _ "$RUN_DIR/pipeline.log"
+        exec bash scripts/start_pipeline.sh "$2" > "$1" 2>&1
+    ' _ "$RUN_DIR/pipeline.log" "$TLR_VARIANT"
 
     echo "[INFO] Waiting for pipeline initialization..."
 
@@ -84,6 +94,27 @@ start() {
     fi
 
     echo "[OK] Pipeline nodes are ready"
+    if ! sudo docker exec "$CONTAINER" bash -c '
+        root=/opt/autoware
+        if [[ "$1" == fixed ]]; then root="$PWD/install_debug"; fi
+        echo "Selected mode: $1"
+        for maps in /proc/[0-9]*/maps; do
+            grep -Fq "/libautoware_traffic_light_fine_detector.so" "$maps" 2>/dev/null || continue
+            echo "$maps"
+            for name in tensorrt_yolox tensorrt_yolox_gpu_preprocess traffic_light_fine_detector; do
+                pkg=autoware_${name%_gpu_preprocess}
+                lib=libautoware_$name.so
+                actual=$(grep -F "/$lib" "$maps" | tr -s " " | cut -d " " -f6- | sort -u)
+                echo "$lib -> $actual"
+                [[ "$actual" == "$root/$pkg/lib/$lib" ]] || exit 1
+            done
+            exit 0
+        done
+        exit 1
+    ' _ "$TLR_VARIANT" | tee "$RUN_DIR/libraries.log"; then
+        echo "[ERROR] Cannot verify loaded libraries. Bag not started. Run ./tlr.sh stop"
+        return 1
+    fi
     echo "[INFO] Initializing Map, Route and Rosbag..."
 
     local BAG_ARGS=("$RATE")
@@ -155,8 +186,12 @@ fi
 
 case "$COMMAND" in
 
+    baseline)
+        start "${1:-3}" "${2:---loop}" baseline
+        ;;
+
     start)
-        start "$@"
+        start "${1:-3}" "${2:---loop}" fixed
         ;;
 
     demo)
@@ -195,6 +230,7 @@ case "$COMMAND" in
     *)
         echo "Traffic Light Recognition Manager"
         echo "./tlr.sh demo"
+        echo "./tlr.sh baseline [rate] [--loop|--once]"
         echo "./tlr.sh start [rate] [--loop|--once]"
         echo "./tlr.sh stop"
         echo "./tlr.sh status"
