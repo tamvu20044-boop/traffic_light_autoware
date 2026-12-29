@@ -1,0 +1,14 @@
+build/
+install/
+log/
+logs/
+models/
+rosbags/
+datasets/
+results/
+__pycache__/
+*.bak
+*.engine
+*.onnx
+*.db3
+.env
