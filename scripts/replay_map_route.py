@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 
 import sys
+import yaml
+from pathlib import Path
 import time
 
 import rclpy
@@ -30,7 +32,7 @@ def main():
     reader.open(
         rosbag2_py.StorageOptions(
             uri=bag_path,
-            storage_id="sqlite3",
+            storage_id=yaml.safe_load((Path(bag_path) / "metadata.yaml").read_text())["rosbag2_bagfile_information"]["storage_identifier"],
         ),
         rosbag2_py.ConverterOptions(
             input_serialization_format="cdr",

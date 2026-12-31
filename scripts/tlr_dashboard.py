@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent
 if not (ROOT / "tlr.sh").is_file() and (ROOT.parent / "tlr.sh").is_file():
     ROOT = ROOT.parent
 MANAGER = ROOT / "tlr.sh"
-META = ROOT / "rosbags/tlr_town01_20261228/metadata.yaml"
+from tlr_bags import BAGS, DEFAULT, names, session
 
 
 def read_duration(path: Path) -> float | None:
@@ -48,7 +48,9 @@ class Dashboard:
         self.busy = False
         self.viewer: subprocess.Popen | None = None
         self.controls: list[ttk.Button] = []
-        self.duration = read_duration(META)
+        self.duration = None
+        self.selection = tk.StringVar(value=DEFAULT)
+        self.summary = tk.StringVar()
         self.rate = tk.StringVar(value="3")
         self.loop = tk.BooleanVar(value=True)
         self.offset_slider = tk.DoubleVar(value=0)
@@ -82,7 +84,15 @@ class Dashboard:
         main = ttk.Frame(self.root, padding=18)
         main.pack(fill="both", expand=True)
         ttk.Label(main, text="Traffic Light Recognition", style="Head.TLabel").pack(anchor="w")
-        ttk.Label(main, text="Autoware · Town01 · Điều khiển thực nghiệm").pack(anchor="w", pady=(2, 12))
+        ttk.Label(main, text="Autoware · ROS 2 · Điều khiển thực nghiệm").pack(anchor="w", pady=(2, 12))
+
+        picker = ttk.Frame(main)
+        picker.pack(fill="x", pady=(0, 8))
+        ttk.Label(picker, text="Rosbag lần khởi chạy tới").pack(side="left")
+        self.combo = ttk.Combobox(picker, textvariable=self.selection, state="readonly")
+        self.combo.pack(side="left", fill="x", expand=True, padx=8)
+        self.button(picker, "Quét lại", self.refresh)
+        self.refresh()
 
         top = ttk.Frame(main)
         top.pack(fill="x")
@@ -133,10 +143,9 @@ class Dashboard:
         if not self.duration:
             self.scale.configure(state="disabled")
             self.seek_button.configure(state="disabled")
-        ttk.Label(card, text=(
-            f"Thời lượng bag: {fmt_time(self.duration)} · Thanh trượt chọn vị trí cần tua, không phải tiến độ trực tiếp."
-            if self.duration else "Chưa đọc được thời lượng metadata.yaml; chưa bật chức năng tua."
-        ), style="Card.TLabel", wraplength=850).pack(anchor="w", pady=(6, 0))
+        ttk.Label(card, textvariable=self.summary, style="Card.TLabel",
+                  wraplength=850).pack(anchor="w", pady=(6, 0))
+        self.sync_session()
 
         log_card = ttk.Frame(main, style="Card.TFrame", padding=12)
         log_card.pack(fill="both", expand=True, pady=(10, 0))
@@ -193,8 +202,28 @@ class Dashboard:
         except OSError as exc:
             self.append(f"\n[ERROR] Không đọc được {path}: {exc}\n")
 
+    def refresh(self):
+        choices = names()
+        self.combo.configure(values=choices)
+        if self.selection.get() not in choices:
+            self.selection.set(choices[0] if choices else "")
+
+    def sync_session(self):
+        try:
+            key = session()
+            self.duration = read_duration(BAGS / key / "metadata.yaml")
+        except (OSError, ValueError):
+            key, self.duration = "Chưa có", None
+        state = "normal" if self.duration else "disabled"
+        self.scale.configure(to=max(0, math.ceil(self.duration or 1)-1), state=state)
+        self.seek_button.configure(state=state)
+        self.summary.set(f"Phiên gần nhất · {key} · {fmt_time(self.duration or 0)}")
+
     def start(self):
-        self.run("start", self.rate.get(), "--loop" if self.loop.get() else "--once")
+        if not self.selection.get():
+            return messagebox.showerror("Rosbag", "Chép bag vào rosbags/ rồi bấm Quét lại.")
+        self.run("start", self.rate.get(), "--loop" if self.loop.get() else "--once",
+                 self.selection.get())
 
     def bag(self, *args):
         self.run("bag", *args)
@@ -249,8 +278,10 @@ class Dashboard:
         self.busy = False
         for b in self.controls:
             b.configure(state="normal")
-        if self.duration is None:
-            self.seek_button.configure(state="disabled")
+        self.sync_session()
+        if code == 0 and args[0] == "start":
+            self.offset_slider.set(0)
+            self.offset_text.set("0")
         self.activity.set(("Hoàn thành: " if code == 0 else f"Lỗi (exit {code}): ") + " ".join(args))
         if code != 0:
             self.append(f"[ERROR] Exit code {code}. Kiểm tra log.\n")

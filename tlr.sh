@@ -25,7 +25,11 @@ start() {
         return 1
     fi
 
+    local BAG_NAME
+    BAG_NAME="$(python3 scripts/tlr_bags.py resolve "${4:-tlr_town01_20261228}")" || return 1
+    echo "[INFO] Rosbag: $BAG_NAME"
     ./docker/run_docker.sh
+    sudo docker exec "$CONTAINER" python3 scripts/tlr_bags.py check "$BAG_NAME" || return 1
 
     # Tránh khởi chạy pipeline trùng lặp
     local CURRENT_NODES
@@ -42,6 +46,7 @@ start() {
     RUN_DIR="logs/run_$(date +%Y%m%d_%H%M%S)_$$"
 
     mkdir -p "$RUN_DIR"
+    printf '%s\n' "$BAG_NAME" > "$RUN_DIR/bag.name"
     ln -sfn "$(basename "$RUN_DIR")" logs/latest
 
     echo "[INFO] Starting pipeline ($TLR_VARIANT)"
@@ -117,11 +122,7 @@ start() {
     fi
     echo "[INFO] Initializing Map, Route and Rosbag..."
 
-    local BAG_ARGS=("$RATE")
-
-    if [[ "$MODE" == "--loop" ]]; then
-        BAG_ARGS+=(--loop)
-    fi
+    local BAG_ARGS=("$RATE" "$MODE" "$BAG_NAME")
 
     sudo docker exec -d "$CONTAINER" bash -c '
         LOG_FILE="$1"
@@ -187,15 +188,19 @@ fi
 case "$COMMAND" in
 
     baseline)
-        start "${1:-3}" "${2:---loop}" baseline
+        start "${1:-3}" "${2:---loop}" baseline "${3:-}"
         ;;
 
     start)
-        start "${1:-3}" "${2:---loop}" fixed
+        start "${1:-3}" "${2:---loop}" fixed "${3:-}"
+        ;;
+
+    bags)
+        python3 scripts/tlr_bags.py list
         ;;
 
     demo)
-        start 3 --loop
+        start 3 --loop fixed "${1:-}"
         ./scripts/start_rviz.sh
         ;;
 
@@ -229,9 +234,10 @@ case "$COMMAND" in
 
     *)
         echo "Traffic Light Recognition Manager"
-        echo "./tlr.sh demo"
-        echo "./tlr.sh baseline [rate] [--loop|--once]"
-        echo "./tlr.sh start [rate] [--loop|--once]"
+        echo "./tlr.sh bags"
+        echo "./tlr.sh demo [bag]"
+        echo "./tlr.sh baseline [rate] [--loop|--once] [bag]"
+        echo "./tlr.sh start [rate] [--loop|--once] [bag]"
         echo "./tlr.sh stop"
         echo "./tlr.sh status"
         echo "./tlr.sh viz"

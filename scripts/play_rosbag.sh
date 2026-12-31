@@ -2,7 +2,9 @@
 
 source /workspace/traffic_light_autoware/scripts/setup_env.sh || exit 1
 
-BAG="rosbags/tlr_town01_20261228"
+BAG_NAME="$(python3 scripts/tlr_bags.py resolve "${3:-tlr_town01_20261228}")" || exit 1
+BAG="rosbags/$BAG_NAME"
+echo "[INFO] Map, Route and playback: $BAG"
 RATE="${1:-1}"
 
 LOOP_ARGS=()

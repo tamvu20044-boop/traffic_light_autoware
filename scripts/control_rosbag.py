@@ -7,10 +7,11 @@ from decimal import Decimal
 import yaml
 import rclpy
 import rosbag2_interfaces.srv as services
+from tlr_bags import BAGS, session
 
 
 PLAYER = "/rosbag2_player"
-METADATA = "rosbags/tlr_town01_20261228/metadata.yaml"
+
 
 
 def call(node, service, service_type, request=None):
@@ -48,7 +49,7 @@ def call(node, service, service_type, request=None):
 
 
 def seek(node, offset):
-    with open(METADATA) as file:
+    with open(BAGS / session() / "metadata.yaml") as file:
         metadata = yaml.safe_load(file)
 
     info = metadata["rosbag2_bagfile_information"]
