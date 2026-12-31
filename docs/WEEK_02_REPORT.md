@@ -60,7 +60,7 @@ Ví dụ nhận diện đèn đỏ ID 43769 qua 5 frame liên tiếp (video_demo
 | Sau sửa | RED | RED | RED | RED | RED |
 ## 5. Tiêu chí đánh giá 
 
-### 5.1. Có nhãn chuẩn (Ground Truth) về bouding box và trạng thái đèn.
+### 5.1. Có Ground Truth về bouding box và trạng thái đèn.
 
 | Đối tượng | Chỉ số và cách tính |
 |---|---|
@@ -70,11 +70,11 @@ Ví dụ nhận diện đèn đỏ ID 43769 qua 5 frame liên tiếp (video_demo
 | Màu đèn | Accuracy, F1-Score, Confusion Matrix – đối chiếu màu thật với màu dự đoán|
 | Toàn pipeline | End-to-End Recognition Rate – tỷ lệ đèn chuẩn cần quan sát vừa được định vị đúng vừa có màu đúng. Mẫu bỏ sót vẫn tính trong mẫu số .|
 
-### 5.2. Không có nhãn chuẩn (Ground Truth)
+### 5.2. Không có Ground Truth
 
 | Chỉ số | Cách đọc |
 |---|---|
-| Expected–Fine Center Offset | Đánh giá độ lệch giữa tâm Expected ROI và tâm Fine ROI (đơn vị pixel).$$D = \sqrt{(x_{fine} - x_{exp})^2 + (y_{fine} - y_{exp})^2}$$|
+| Expected–Fine Center Offset | Đánh giá độ lệch giữa tâm Expected ROI và tâm Fine ROI (đơn vị pixel). $D = \sqrt{(x_{fine}-x_{exp})^2+(y_{fine}-y_{exp})^2}$ |
 | Area Expansion Ratio | Diện tích Rough ROI chia cho diện tích Expected ROI khác 0. Dùng để theo dõi mức mở rộng vùng tìm kiếm. |
 | Non-empty Rate | Tỷ lệ Fine ROI có diện tích lớn hơn 0 trên tổng số Fine ROI nhận được. |
 | UNKNOWN Rate | Tỷ lệ kết quả không xác định được trạng thái đèn trên tổng số kết quả đầu ra. |
@@ -87,4 +87,9 @@ Ví dụ nhận diện đèn đỏ ID 43769 qua 5 frame liên tiếp (video_demo
 - Execution Time: Thời gian thực thi Fine Detector.
 - Latency: Độ trễ từ khi logger nhận ảnh đến khi nhận kết quả.
 - Output/Input Ratio: Tỷ lệ số message đầu ra trên số ảnh đầu vào.
+
+## Plan tuần tới:
+- Nhận rosbag, chạy lại flow với rosbag đó và so sánh đối chiếu cái gốc với cái đã sửa tọa độ hiện tại để đánh giá, làm rõ được các lỗi đang gặp ở autoware.
+- Đề xuất và thử nghiệm giải pháp cải thiện khả năng nhận diện mà không cần chỉnh sửa tọa độ thủ công.
+- So sánh kết quả trước và sau cải thiện (nếu có)
 
